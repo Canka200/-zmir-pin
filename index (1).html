@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İzmir Pin</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#000;--panel:#141414;--ink:#f3eded;--mute:#9a8d8d;--red:#e0233f;--line:#2c2626;color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%;margin:0}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 "Barlow Semi Condensed",system-ui,sans-serif;display:flex}
+aside{width:340px;flex:none;background:var(--panel);border-right:3px solid var(--red);display:flex;flex-direction:column;min-height:0}
+header{padding:18px 18px 12px;display:flex;justify-content:space-between;align-items:start;gap:8px}
+h1{margin:0;font-weight:800;font-size:1.9rem;line-height:1}h1 b{color:var(--red)}header p{margin:6px 0 0;color:var(--mute);font-size:.95rem}
+select,input,textarea,button{font:inherit;color:inherit}
+select,input,textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 9px;width:100%}
+button{cursor:pointer;border:1px solid var(--line);background:none;border-radius:6px;padding:6px 10px}button:disabled{opacity:.5;cursor:wait}
+.pri{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px 12px}.tools select{flex:1 1 100%}.tools button{flex:1}
+#list{overflow-y:auto;flex:1;padding:0 18px 18px}
+.it{display:grid;grid-template-columns:22px 56px 1fr;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.visitor .it{grid-template-columns:56px 1fr}.it.on{box-shadow:inset 4px 0 var(--red);padding-left:8px}
+.it img,.ph{width:56px;height:56px;object-fit:cover;border-radius:4px}.ph{background:var(--line);display:grid;place-items:center;color:var(--mute);font-size:.75rem;text-align:center}
+.it h3{margin:0;font-size:1.05rem}.it small,.cat{color:var(--red);font-weight:600}
+.it p{margin:2px 0 6px;color:var(--mute);font-size:.9rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.a{display:flex;gap:6px;flex-wrap:wrap}.a button{padding:2px 8px;font-size:.85rem}
+.note{color:var(--mute);font-size:.9rem}
+#sharebar{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center}#sharebar span{flex:1;color:var(--mute);font-size:.9rem}
+#vbar{background:var(--red);color:#fff;padding:10px 18px;display:flex;justify-content:space-between;align-items:center;font-weight:600}#vbar button{border-color:#fff}
+main{flex:1;min-width:0}#map{height:100%;background:#0a0d12}
+.pinic{width:24px;height:24px;background:var(--red);border:2px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg)}.pinic.on{background:#fff;border-color:var(--red)}
+dialog{border:none;border-top:4px solid var(--red);background:var(--panel);color:var(--ink);border-radius:8px;padding:20px;width:min(460px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.65)}dialog h2{margin:0 0 12px}dialog label{display:block;margin:10px 0 4px;font-weight:600;font-size:.9rem}
+.err{color:var(--red);font-size:.9rem;min-height:1.2em}.row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+#det img{width:100%;max-height:300px;object-fit:cover;border-radius:6px}#det p{white-space:pre-wrap}
+#imp,#shd{width:min(640px,94vw)}.tw,#shl{max-height:55vh;overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem}td,th{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}tr.bad td{color:var(--red)}
+.sh{border-top:1px solid var(--line);padding:12px 0}.sh small{color:var(--mute)}.sh p{margin:4px 0 8px;color:var(--mute);font-size:.9rem}
+#login{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:2000}#login form{width:min(360px,90vw)}
+.visitor .adm{display:none!important}
+.leaflet-container{font:inherit}.leaflet-bar a{background:var(--panel);color:var(--ink);border-color:var(--line)}
+@media (max-width:760px){body{flex-direction:column-reverse}aside{width:auto;height:45%;border-right:0;border-top:3px solid var(--red)}main{height:55%;flex:none}}
+</style></head><body>
+<div id="login" hidden><form id="lf"><h1>İzmir<b>.</b>pin</h1><p class="note">Yönetici girişi</p>
+<label for="lm">E-posta</label><input id="lm" type="email" autocomplete="username" required>
+<label for="lp">Şifre</label><input id="lp" type="password" autocomplete="current-password" required>
+<div class="err" id="le"></div><button class="pri" style="width:100%">Giriş yap</button></form></div>
+<aside>
+<div id="vbar" hidden><span>Ziyaretçi görünümü</span><button id="vback">Yönetici paneline dön</button></div>
+<header><div><h1>İzmir<b>.</b>pin</h1><p id="sub">Haritaya tıkla, yeni bir yer işaretle.</p></div><button class="adm" id="out">Çıkış</button></header>
+<div class="tools"><select id="flt" aria-label="Kategori filtresi"></select><button class="adm" id="xb">Excel’den yükle</button><button class="adm" id="shb">Paylaşımlarım</button><input type="file" id="xf" accept=".xlsx,.xls,.csv" hidden></div>
+<div id="list"></div>
+<div id="sharebar" class="adm"><span id="selc">Paylaşmak için pin seç</span><button class="pri" id="shareBtn">Link oluştur</button></div>
+</aside>
+<main><div id="map"></div></main>
+<dialog id="frm"><form id="f"><h2 id="ft">Yeni pin</h2>
+<label for="fn">İsim</label><input id="fn" maxlength="80">
+<label for="fd">Açıklama</label><textarea id="fd" rows="3"></textarea>
+<label for="fc">Kategori</label><input id="fc" list="cats" placeholder="ör. Yeme-içme"><datalist id="cats"></datalist>
+<label for="fp">Fotoğraf (isteğe bağlı)</label><input id="fp" type="file" accept="image/*">
+<div class="err" id="fe"></div><div class="row"><button type="button" id="fx">Vazgeç</button><button class="pri" id="fs">Kaydet</button></div></form></dialog>
+<dialog id="det"><div id="dc"></div><div class="row"><button id="dx">Kapat</button></div></dialog>
+<dialog id="lnk"><h2>Paylaşım linki hazır</h2><p class="note">Link, pinlerin şu anki halini sabit olarak gösterir.</p><input id="lu" readonly><div class="row"><button id="lc">Kopyala</button><button class="pri" id="lx">Tamam</button></div></dialog>
+<dialog id="imp"><h2>Excel önizleme</h2><p id="xs"></p><div class="tw"><table id="xt"></table></div><p class="note">Sütunlar: İsim, Açıklama, Kategori, Enlem, Boylam veya Adres. Fotoğraflar sonradan “Düzenle” ile eklenir.</p><div class="row"><button id="xx">Vazgeç</button><button class="pri" id="xok" disabled>Ekle</button></div></dialog>
+<dialog id="shd"><h2>Paylaşımlarım</h2><p class="note">Kaldırılan link artık açılmaz.</p><div id="shl"></div><div class="row"><button id="shx">Kapat</button></div></dialog>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+addEventListener('error',e=>{const d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:3000;background:#e0233f;color:#fff;padding:10px 16px';d.textContent='Hata: '+e.message;document.body.append(d)});
+if(typeof L==='undefined'||typeof supabase==='undefined')throw new Error((typeof L==='undefined'?'Harita':'Supabase')+' kütüphanesi yüklenemedi');
+const sb=supabase.createClient('https://ettwuyurgrzofvsvyhub.supabase.co','sb_publishable_vTAVdGc1Md8_Us0LDaXAPg_JN6NbxbY');
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let pins=[],urls={},sel=new Set(),cur=null,edit=null,clickPos=null,visitor=null,rows=[];
+const map=L.map('map').setView([38.42,27.14],11);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19,attribution:'© OpenStreetMap katkıcıları © CARTO'}).addTo(map);
+const layer=L.layerGroup().addTo(map),icon=on=>L.divIcon({className:'',html:`<div class="pinic${on?' on':''}"></div>`,iconSize:[24,24],iconAnchor:[12,30]});
+const msg=t=>$('#selc').textContent=t,data=()=>visitor||pins,photo=p=>p.photo||urls[p.photo_path]||'',byId=id=>data().find(p=>p.id===id);
+function render(){
+ const f=$('#flt').value,cats=[...new Set(data().map(p=>p.category).filter(Boolean))];
+ $('#flt').innerHTML='<option value="">Tüm kategoriler</option>'+cats.map(c=>`<option${c===f?' selected':''}>${esc(c)}</option>`).join('');
+ $('#cats').innerHTML=cats.map(c=>`<option value="${esc(c)}">`).join('');
+ const arr=data().filter(p=>!f||p.category===f);
+ $('#list').innerHTML=arr.length?arr.map(p=>`<div class="it${p.id===cur?' on':''}" data-id="${p.id}"><input type="checkbox" class="adm" aria-label="Paylaşım için seç" ${sel.has(p.id)?'checked':''}>${photo(p)?`<img src="${photo(p)}" alt="">`:'<div class="ph">Foto yok</div>'}
+ <div><small>${esc(p.category||'Kategorisiz')}</small><h3>${esc(p.name)}</h3><p>${esc(p.description)}</p><div class="a"><button data-a="v">Gör</button><button class="adm" data-a="e">Düzenle</button><button class="adm" data-a="s">Tek paylaş</button><button class="adm" data-a="x">Sil</button></div></div></div>`).join('')
+ :`<p class="note">${visitor?'Bu linkte gösterilecek pin yok.':'Henüz pin yok. Haritada bir yere tıklayarak ilk pinini ekle.'}</p>`;
+ layer.clearLayers();arr.forEach(p=>L.marker([p.lat,p.lng],{icon:icon(p.id===cur),title:p.name}).on('click',()=>show(p.id)).addTo(layer));
+ if(!visitor)msg(sel.size?`${sel.size} pin seçili`:'Paylaşmak için pin seç');
+}
+function fit(){const a=data();if(a.length)map.fitBounds(a.map(p=>[p.lat,p.lng]),{padding:[40,40],maxZoom:15})}
+function show(id){const p=byId(id);cur=id;render();map.panTo([p.lat,p.lng]);
+ $('#dc').innerHTML=`${photo(p)?`<img src="${photo(p)}" alt="">`:''}<small class="cat">${esc(p.category||'Kategorisiz')}</small><h2 style="margin:4px 0">${esc(p.name)}</h2><p>${esc(p.description)}</p>`;$('#det').showModal()}
+async function load(){
+ const {data:d,error}=await sb.from('pins').select('*').order('created_at');if(error)return msg('Pinler yüklenemedi: '+error.message);
+ pins=d;const paths=pins.map(p=>p.photo_path).filter(x=>x&&!urls[x]);
+ if(paths.length){const {data:u}=await sb.storage.from('photos').createSignedUrls(paths,21600);(u||[]).forEach(x=>{if(x.signedUrl)urls[x.path]=x.signedUrl})}
+ render()}
+function openForm(p){edit=p||null;$('#ft').textContent=p?'Pini düzenle':'Yeni pin';$('#fn').value=p?.name||'';$('#fd').value=p?.description||'';$('#fc').value=p?.category||'';$('#fp').value='';$('#fe').textContent='';$('#frm').showModal()}
+const toJpeg=file=>new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const s=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>b?res(b):rej(new Error('Fotoğraf işlenemedi')),'image/jpeg',.82)};img.onerror=()=>rej(new Error('Fotoğraf açılamadı'));img.src=URL.createObjectURL(file)});
+$('#fs').onclick=async e=>{e.preventDefault();const name=$('#fn').value.trim(),description=$('#fd').value.trim(),category=$('#fc').value.trim()||null;
+ if(!name||!description){$('#fe').textContent='İsim ve açıklama zorunlu.';return}
+ $('#fs').disabled=true;$('#fe').textContent='Kaydediliyor…';
+ try{let photo_path=edit?.photo_path||null;const file=$('#fp').files[0];
+  if(file){const blob=await toJpeg(file),path=crypto.randomUUID()+'.jpg';const {error}=await sb.storage.from('photos').upload(path,blob,{contentType:'image/jpeg'});if(error)throw error;if(photo_path)sb.storage.from('photos').remove([photo_path]);photo_path=path}
+  const row={name,description,category,photo_path};
+  const {error}=edit?await sb.from('pins').update({...row,updated_at:new Date().toISOString()}).eq('id',edit.id):await sb.from('pins').insert({...row,lat:clickPos.lat,lng:clickPos.lng});
+  if(error)throw error;$('#frm').close();await load()}catch(x){$('#fe').textContent='Kaydedilemedi: '+x.message}finally{$('#fs').disabled=false}};
+map.on('click',e=>{if(visitor)return;clickPos=e.latlng;openForm(null)});
+$('#list').addEventListener('click',async e=>{const it=e.target.closest('.it');if(!it)return;const id=it.dataset.id,a=e.target.dataset.a,p=byId(id);
+ if(e.target.type==='checkbox'){e.target.checked?sel.add(id):sel.delete(id);render();return}
+ if(a==='v')show(id);if(a==='e')openForm(p);if(a==='s')share([id]);
+ if(a==='x'){if(e.target.textContent!=='Emin misin?'){e.target.textContent='Emin misin?';return}
+  const {error}=await sb.from('pins').delete().eq('id',id);if(error)return msg(error.message);if(p.photo_path)sb.storage.from('photos').remove([p.photo_path]);sel.delete(id);load()}});
+async function share(ids){if(!ids.length)return msg('Önce en az bir pin seç');msg('Link hazırlanıyor…');
+ const folder=crypto.randomUUID(),snap=[];
+ for(const id of ids){const p=pins.find(x=>x.id===id);let ph=null;
+  if(p.photo_path){const {data:b}=await sb.storage.from('photos').download(p.photo_path);
+   if(b){const path=`${folder}/${p.id}.jpg`,{error}=await sb.storage.from('shared').upload(path,b,{contentType:'image/jpeg'});if(!error)ph=sb.storage.from('shared').getPublicUrl(path).data.publicUrl}}
+  snap.push({id:p.id,name:p.name,description:p.description,category:p.category,lat:p.lat,lng:p.lng,photo:ph})}
+ const {data:d,error}=await sb.from('shares').insert({snapshot:snap}).select('token').single();
+ if(error)return msg('Link oluşturulamadı: '+error.message);
+ $('#lu').value=location.origin+'/?s='+d.token;sel.clear();render();$('#lnk').showModal()}
+$('#shareBtn').onclick=()=>share([...sel]);
+$('#lc').onclick=()=>{navigator.clipboard.writeText($('#lu').value);$('#lc').textContent='Kopyalandı'};
+async function shList(){const {data:d}=await sb.from('shares').select('token,created_at,revoked,snapshot').order('created_at',{ascending:false});
+ $('#shl').innerHTML=(d||[]).length?d.map(s=>`<div class="sh" data-t="${s.token}"><b>${s.snapshot.length} pin</b> <small>${new Date(s.created_at).toLocaleString('tr-TR')}${s.revoked?', kaldırıldı':''}</small><p>${esc(s.snapshot.map(x=>x.name).join(', '))}</p><input readonly value="${location.origin}/?s=${s.token}" aria-label="Paylaşım linki"><div class="row">${s.revoked?'':'<button data-r>Kaldır</button>'}<button class="pri" data-o>Ziyaretçi olarak aç</button></div></div>`).join(''):'<p class="note">Henüz paylaşım linki yok. Pin seçip “Link oluştur” ile başlayabilirsin.</p>'}
+$('#shl').addEventListener('click',async e=>{const b=e.target.closest('button'),r=e.target.closest('.sh');if(!b||!r)return;const t=r.dataset.t;
+ if('o' in b.dataset)location.href='/?s='+t;
+ if('r' in b.dataset){if(b.textContent!=='Emin misin?'){b.textContent='Emin misin?';return}await sb.from('shares').update({revoked:true}).eq('token',t);shList()}});
+const COLS={n:['isim','ad','name'],d:['açıklama','aciklama','description'],c:['kategori','category'],la:['enlem','lat','latitude'],lo:['boylam','lng','lon','longitude'],a:['adres','address']};
+const num=v=>parseFloat(String(v??'').replace(',','.')),inIzmir=r=>r.la>37.8&&r.la<39.4&&r.lo>26.2&&r.lo<28.5;
+async function geo(q){const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=tr&q='+encodeURIComponent(q+', İzmir'));const j=await r.json();return j[0]?{la:+j[0].lat,lo:+j[0].lon}:null}
+function drawRows(){const ok=rows.filter(r=>!r.err&&!r.wait).length,wait=rows.some(r=>r.wait);
+ $('#xt').innerHTML='<tr><th></th><th>İsim</th><th>Kategori</th><th>Konum</th></tr>'+rows.map(r=>`<tr class="${r.err?'bad':''}"><td>${r.err?'✕':r.wait?'…':'✓'}</td><td>${esc(r.n||'–')}</td><td>${esc(r.c)}</td><td>${r.err?esc(r.err):r.wait?'Adres aranıyor':r.la.toFixed(4)+', '+r.lo.toFixed(4)}</td></tr>`).join('');
+ $('#xs').textContent=`${rows.length} satırdan ${ok} tanesi eklenebilir.`+(wait?' Adresler aranıyor, biraz bekle.':rows.length-ok?' Hatalı satırlar atlanacak.':'');
+ $('#xok').textContent=`${ok} pini ekle`;$('#xok').disabled=wait||!ok}
+$('#xb').onclick=()=>$('#xf').click();
+$('#xf').onchange=async e=>{const file=e.target.files[0];if(!file)return;e.target.value='';
+ try{const wb=XLSX.read(await file.arrayBuffer()),raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+  rows=raw.map(r=>{const g={};for(const k in r){const kk=String(k).toLocaleLowerCase('tr').trim();for(const f in COLS)if(COLS[f].includes(kk))g[f]=r[k]}
+   const o={n:String(g.n||'').trim(),d:String(g.d||'').trim(),c:String(g.c||'').trim(),a:String(g.a||'').trim(),la:num(g.la),lo:num(g.lo)};
+   o.err=!o.n?'İsim eksik':!o.d?'Açıklama eksik':'';
+   if(!o.err){if(isNaN(o.la)||isNaN(o.lo)){if(o.a)o.wait=true;else o.err='Konum yok'}else if(!inIzmir(o))o.err='İzmir dışında'}
+   return o})}catch(x){return msg('Dosya okunamadı: .xlsx ya da .csv seç')}
+ drawRows();$('#imp').showModal();
+ for(const r of rows.filter(r=>r.wait)){if(!$('#imp').open)break;const g=await geo(r.a).catch(()=>null);
+  if(g){r.la=g.la;r.lo=g.lo;if(!inIzmir(r))r.err='İzmir dışında'}else r.err='Adres bulunamadı';r.wait=false;drawRows();await sleep(1100)}};
+$('#xok').onclick=async()=>{$('#xok').disabled=true;
+ const {error}=await sb.from('pins').insert(rows.filter(r=>!r.err&&!r.wait).map(r=>({name:r.n,description:r.d,category:r.c||null,lat:r.la,lng:r.lo})));
+ if(error){$('#xs').textContent='Eklenemedi: '+error.message;$('#xok').disabled=false;return}$('#imp').close();await load();fit()};
+$('#fx').onclick=()=>$('#frm').close();$('#dx').onclick=()=>$('#det').close();$('#lx').onclick=()=>$('#lnk').close();$('#xx').onclick=()=>$('#imp').close();
+$('#shb').onclick=()=>{shList();$('#shd').showModal()};$('#shx').onclick=()=>$('#shd').close();
+$('#flt').onchange=render;$('#vback').onclick=()=>location.href='/';$('#out').onclick=async()=>{await sb.auth.signOut();location.href='/'};
+$('#lf').onsubmit=async e=>{e.preventDefault();$('#le').textContent='';
+ const {error}=await sb.auth.signInWithPassword({email:$('#lm').value,password:$('#lp').value});
+ if(error){$('#le').textContent='E-posta ya da şifre hatalı.';return}$('#login').hidden=true;await load();fit()};
+(async()=>{const t=new URLSearchParams(location.search).get('s'),{data:{session}}=await sb.auth.getSession();
+ if(t){document.body.classList.add('visitor');$('#vbar').hidden=!session;const {data:d}=await sb.rpc('get_share',{p_token:t});
+  visitor=(d&&d.pins)||[];$('#sub').textContent=d?'Seninle paylaşılan yerler':'Bu link geçersiz ya da kaldırılmış.';render();fit();return}
+ if(!session){$('#login').hidden=false;return}await load();fit()})();
+</script></body></html>
